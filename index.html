@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>THE CONFESSION — Akten</title>
+  <style>
+    :root{
+      --bg:#0c0e12;--card:#151922;--line:#283040;--text:#f3f4f6;--muted:#9aa3b2;
+      --red:#c93426;--amber:#d97706;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:radial-gradient(circle at 50% 0%,#1d2330,var(--bg) 58%);color:var(--text);font-family:system-ui,-apple-system,sans-serif;padding:20px}
+    .wrap{max-width:960px;margin:0 auto}
+    header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+    h1{margin:0;letter-spacing:2px;font-size:24px}
+    .sub{color:var(--muted);font-size:13px;margin:4px 0 0}
+    .tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+    .tab{padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-weight:700;cursor:pointer}
+    .tab.active{background:var(--red);border-color:var(--red);color:#fff}
+    .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+    .cases{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:10px;margin-bottom:16px}
+    .c-card{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#10141c;cursor:pointer}
+    .c-card.active{border-color:var(--red)}
+    .c-card.locked{opacity:.55;cursor:not-allowed}
+    .c-img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#090b0f}
+    .c-body{padding:10px 12px}
+    .tag{font-size:11px;color:var(--amber);font-weight:700;text-transform:uppercase}
+    .c-title{font-weight:700;font-size:14px;margin-top:4px}
+    .stage{display:none}
+    .stage.active{display:block}
+    .ev-img{width:100%;max-height:240px;object-fit:cover;border-radius:10px;border:1px solid var(--line);margin:10px 0;display:block;background:#090b0f}
+    .quote{border-left:3px solid var(--red);padding:10px 14px;background:#10141c;border-radius:0 10px 10px 0;margin:10px 0;font-size:14px;min-height:46px}
+    .opts{display:grid;gap:8px;margin-top:10px}
+    button{padding:10px 14px;border-radius:10px;border:0;background:var(--red);color:#fff;font-weight:700;cursor:pointer}
+    button.ghost{background:#232b3a;color:var(--text)}
+    button.opt{text-align:left;background:#1a202c;border:1px solid var(--line)}
+    button.opt:hover{border-color:#64748b}
+    input{padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0d1016;color:#fff}
+    .msg{margin-top:10px;font-size:14px;min-height:20px;font-weight:600}
+    .ok{color:#4ade80}.err{color:#f87171}
+    .phone{display:grid;grid-template-columns:165px 1fr;gap:12px}
+    @media(max-width:640px){.phone{grid-template-columns:1fr}}
+    .p-menu button{width:100%;margin-bottom:6px;text-align:left}
+    .p-box{background:#0d1016;border:1px solid var(--line);border-radius:12px;padding:14px;font-size:14px;line-height:1.5}
+    .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:16px}
+    .modal.open{display:flex}
+    .box{width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>THE CONFESSION</h1>
+        <p class="sub">Ermittlungsarchiv · Lokale Bilder + Schreibmaschine + localStorage</p>
+      </div>
+      <div class="row">
+        <input id="passIn" placeholder="Passwort Akte 01 (CONFESS01)" style="width:235px" />
+        <button id="unlockBtn">Freischalten</button>
+        <button class="ghost" id="resetBtn">Zurücksetzen</button>
+      </div>
+    </header>
+
+    <div class="cases" id="caseList"></div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="orig">ORIGINAL (3 Phasen)</button>
+      <button class="tab" data-tab="acc">ACCESS (Spuren)</button>
+    </div>
+
+    <div class="panel">
+      <div class="stage active" id="tab-orig">
+        <div id="stageHeader" class="tag"></div>
+        <h3 id="stageTitle" style="margin:6px 0 8px"></h3>
+        <img id="stageImg" class="ev-img" alt="Beweisfoto" onerror="this.style.display='none'" />
+        <div id="stageBody"></div>
+        <div class="msg" id="stageMsg"></div>
+        <div class="row" style="margin-top:14px">
+          <button class="ghost" id="prevStage">Zurück</button>
+          <button id="nextStage" disabled>Weiter</button>
+        </div>
+      </div>
+
+      <div class="stage" id="tab-acc">
+        <div class="phone">
+          <div class="p-menu">
+            <button class="ghost" data-p="msg">Nachrichten</button>
+            <button class="ghost" data-p="his">Browserverlauf</button>
+            <button class="ghost" data-p="note">Notizen</button>
+            <button class="ghost" data-p="photo">Fotos</button>
+          </div>
+          <div class="p-box" id="phoneView"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modal">
+    <div class="box">
+      <h3 id="mTitle" style="margin:0 0 8px"></h3>
+      <p id="mText" style="color:var(--muted);margin:0 0 12px;font-size:14px"></p>
+      <input id="mPass" placeholder="Passwort eingeben..." style="width:100%" />
+      <div class="msg err" id="mErr"></div>
+      <div class="row" style="justify-content:flex-end;margin-top:12px">
+        <button class="ghost" id="mClose">Später</button>
+        <button id="mOk">Bestätigen</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const KEY = "confession_de_final_v1";
+
+    // Đặt ảnh thật cùng thư mục với index.html (chưa có ảnh thì tự ẩn nhờ onerror)
+    const CASES = [
+      { id:0, code:"01", title:"Lần gặp cuối cùng", pass:"CONFESS01", img:"./akte-01.jpg", coming:false },
+      { id:1, code:"02", title:"Hạnh phúc của một tang gia", pass:"TANGGIA02", img:"./akte-02.jpg", coming:false },
+      { id:2, code:"03", title:"Những kẻ đứng ngoài sự thật", pass:"SUTTHAT03", img:"./akte-03.jpg", coming:false },
+      { id:3, code:"04", title:"Demnächst", pass:null, img:"./akte-04.jpg", coming:true }
+    ];
+
+    const STAGES = [
+      {
+        tag:"Phase 1/3 · Aussage vs. Zeit",
+        title:"Wer lügt über die Abfahrtszeit?",
+        img:"./beweis-1.jpg",
+        quote:"Die Parkhauskamera erfasste Minhs Wagen um 21:40 Uhr. Minh sagte jedoch: „Ich saß mit Lan bis 22:15 Uhr im Café.“",
+        options:[
+          { text:"Minh — die Abfahrtszeit stimmt nicht", ok:true, note:"Passt! Prüfe jetzt die Nachrichten unter ACCESS." },
+          { text:"Die Kamera — Sommerzeitfehler", ok:false, note:"Nicht schlüssig, lies die Aussage noch einmal." },
+          { text:"Niemand lügt", ok:false, note:"35 Minuten Abweichung sind zu groß." }
+        ]
+      },
+      {
+        tag:"Phase 2/3 · Zusatzspur",
+        title:"Welcher Code steckt im Browserverlauf?",
+        img:"./beweis-2.jpg",
+        quote:"Im Browserverlauf unter ACCESS wurde um 21:44 Uhr nach dem letzten Bus gesucht — genau während der angeblichen Café-Zeit.",
+        type:"input",
+        answer:"2144",
+        placeholder:"4-stellige Uhrzeit (z. B. 2144)",
+        note:"Richtig! Nur noch der Abschlussbericht."
+      },
+      {
+        tag:"Phase 3/3 · Fazit",
+        title:"Was war der Grund für das letzte Treffen?",
+        img:"./beweis-3.jpg",
+        quote:"Die letzte Nachricht erwähnt einen „Zweitschlüssel“. Zu welchem Schluss kommst du?",
+        options:[
+          { text:"Minh wollte den Zweitschlüssel vor dem Vorfall holen", ok:true, note:"Akte 01 abgeschlossen!" },
+          { text:"Lan hat den Schlüssel absichtlich verloren", ok:false, note:"Dafür gibt es keinen Beleg." }
+        ]
+      }
+    ];
+
+    const PHONE_DATA = {
+      msg: "<b>Lan:</b> Bist du schon zu Hause?<br><b>Minh:</b> Bin gerade raus, hole gleich noch den Zweitschlüssel. <i>(21:42)</i>",
+      his: "• 21:44 — letzter Bus Fahrplan<br>• 21:49 — Abkürzung über die Brücke<br>• 22:10 — wie lange hat das Café offen",
+      note: "Merke: Niemand darf wissen, dass ich den Ersatzschlüssel habe.",
+      photo: '<img src="./foto-018.jpg" alt="Foto 018" onerror="this.style.display=\'none\'" style="width:100%;border-radius:8px;display:block">'
+    };
+
+    let state = JSON.parse(localStorage.getItem(KEY) || "null") || {
+      unlocked:[false,false,false,false],
+      done:[false,false,false,false],
+      curCase:0, stageIdx:0, solved:[false,false,false]
+    };
+    const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+    const $ = id => document.getElementById(id);
+
+    let typeTimer = null;
+    function typeText(el, text){
+      clearInterval(typeTimer);
+      el.textContent = "";
+      let i = 0;
+      typeTimer = setInterval(() => {
+        el.textContent += text[i++];
+        if(i >= text.length) clearInterval(typeTimer);
+      }, 14);
+    }
+
+    function renderCases(){
+      const el = $("caseList"); el.innerHTML = "";
+      CASES.forEach(c => {
+        const d = document.createElement("div");
+        const isOpen = !c.coming && state.unlocked[c.id];
+        d.className = "c-card" + (state.curCase===c.id?" active":"") + (!isOpen?" locked":"");
+        const st = c.coming ? "Demnächst" : state.done[c.id] ? "Erledigt" : isOpen ? "Offen" : "Gesperrt";
+        d.innerHTML = `<img class="c-img" src="${c.img}" alt="${c.title}" onerror="this.style.display='none'"><div class="c-body"><div class="tag">${c.code} · ${st}</div><div class="c-title">${c.title}</div></div>`;
+        d.onclick = () => {
+          if(!isOpen) return;
+          state.curCase = c.id; state.stageIdx = 0; save(); renderCases(); renderStage();
+        };
+        el.appendChild(d);
+      });
+    }
+
+    function renderStage(){
+      const st = STAGES[state.stageIdx];
+      $("stageHeader").textContent = `${CASES[state.curCase].code}. ${CASES[state.curCase].title} · ${st.tag}`;
+      $("stageTitle").textContent = st.title;
+
+      const img = $("stageImg");
+      img.style.display = "block";
+      img.src = st.img;
+
+      $("stageMsg").textContent = ""; $("stageMsg").className = "msg";
+      const body = $("stageBody");
+      body.innerHTML = '<div class="quote" id="qBox"></div>';
+      typeText(document.getElementById("qBox"), st.quote);
+
+      if(st.type === "input"){
+        const row = document.createElement("div"); row.className = "row"; row.style.marginTop = "10px";
+        const inp = document.createElement("input"); inp.placeholder = st.placeholder;
+        const btn = document.createElement("button"); btn.textContent = "Prüfen";
+        btn.onclick = () => {
+          if(inp.value.trim() === st.answer){
+            state.solved[state.stageIdx] = true; save();
+            $("stageMsg").textContent = st.note; $("stageMsg").className = "msg ok"; $("nextStage").disabled = false;
+          } else {
+            $("stageMsg").textContent = "Nicht ganz, versuch es nochmal."; $("stageMsg").className = "msg err";
+          }
+        };
+        row.append(inp, btn); body.appendChild(row);
+      } else {
+        const opts = document.createElement("div"); opts.className = "opts";
+        st.options.forEach(o => {
+          const b = document.createElement("button"); b.className = "opt"; b.textContent = o.text;
+          b.onclick = () => {
+            $("stageMsg").textContent = o.note; $("stageMsg").className = "msg " + (o.ok ? "ok" : "err");
+            if(o.ok){ state.solved[state.stageIdx] = true; save(); $("nextStage").disabled = false; }
+          };
+          opts.appendChild(b);
+        });
+        body.appendChild(opts);
+      }
+
+      $("prevStage").disabled = state.stageIdx === 0;
+      $("nextStage").disabled = !state.solved[state.stageIdx];
+      $("nextStage").textContent = state.stageIdx === STAGES.length - 1 ? "Akte abschließen" : "Weiter";
+    }
+
+    let pendingNext = null;
+    function openModal(nextCase){
+      pendingNext = nextCase;
+      $("mTitle").textContent = `Nächste Akte: ${nextCase.code}. ${nextCase.title}`;
+      $("mText").textContent = `Passwort eingeben (Test: ${nextCase.pass})`;
+      $("mPass").value = "";
+      $("mErr").textContent = "";
+      $("modal").classList.add("open");
+    }
+
+    $("mClose").onclick = () => $("modal").classList.remove("open");
+    $("mOk").onclick = () => {
+      if(!pendingNext) return;
+      if($("mPass").value.trim().toUpperCase() !== pendingNext.pass){
+        $("mErr").textContent = "Falsches Passwort.";
+        return;
+      }
+      state.unlocked[pendingNext.id] = true;
+      state.curCase = pendingNext.id;
+      state.stageIdx = 0;
+      state.solved = [false,false,false];
+      save();
+      $("modal").classList.remove("open");
+      renderCases(); renderStage();
+    };
+
+    $("unlockBtn").onclick = () => {
+      const v = $("passIn").value.trim().toUpperCase();
+      if(v === "CONFESS01"){ state.unlocked[0] = true; state.curCase = 0; save(); renderCases(); renderStage(); }
+      else alert("Gib CONFESS01 ein, um Akte 01 zu öffnen.");
+    };
+    $("prevStage").onclick = () => { if(state.stageIdx>0){ state.stageIdx--; save(); renderStage(); } };
+    $("nextStage").onclick = () => {
+      if(state.stageIdx < STAGES.length - 1){ state.stageIdx++; save(); renderStage(); }
+      else {
+        state.done[state.curCase] = true;
+        save(); renderCases();
+        const next = CASES[state.curCase + 1];
+        if(next && !next.coming) openModal(next);
+      }
+    };
+    $("resetBtn").onclick = () => { localStorage.removeItem(KEY); location.reload(); };
+
+    document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
+      document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+      document.querySelectorAll(".stage").forEach(x=>x.classList.remove("active"));
+      t.classList.add("active"); $("tab-"+t.dataset.tab).classList.add("active");
+    });
+
+    const renderPhone = k => $("phoneView").innerHTML = PHONE_DATA[k];
+    document.querySelectorAll(".p-menu button").forEach(b => b.onclick = () => renderPhone(b.dataset.p));
+
+    renderPhone("msg"); renderCases(); renderStage();
+  </script>
+</body>
+</html>
